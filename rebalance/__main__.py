@@ -10,6 +10,7 @@ from .dispatch import simulate
 from .planner import baseline, greedy_plan, solve, verify
 from .report import route_sheet, run_suite
 from .routing import Router
+from .visualization import visualize
 
 
 def describe(event):
@@ -29,7 +30,7 @@ def describe(event):
             f"load now {event['load']}")
 
 
-def demo(case, interactive, log_path):
+def demo(case, interactive, log_path, *, open_browser=False, html=None):
     validate_case(case)
     # Construct stops before the message source is connected.
     plan = greedy_plan(dict(case, events=[]))
@@ -54,25 +55,30 @@ def demo(case, interactive, log_path):
 
     solution = simulate(Router(case), case, plan, emit, receive if interactive else None)
     closures = [{"at_minute": e["minute"], "edge_ids": e["edge_ids"]} for e in events if e["kind"] == "closure"]
-    replay = verify(dict(case, events=closures), solution)
+    case = dict(case, events=closures)
+    replay = verify(case, solution)
     if log_path:
         write_json(log_path, {"case_id": case["id"], "events": events,
                               "route_sheet": route_sheet((solution, replay))})
+    visualize(case, solution, replay, "Live dispatch", html=html, open_browser=open_browser, events=events)
     return replay
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    single = commands.add_parser("solve", help="Write an evaluator-ready solution")
+    single = commands.add_parser("solve", help="Solve a case and open its animated routes")
     single.add_argument("case", type=Path)
     single.add_argument("--method", choices=("greedy", "optimized"), default="optimized")
-    single.add_argument("--output", type=Path, required=True)
+    single.add_argument("--output", type=Path, help="Also write an evaluator-ready solution JSON")
     single.add_argument("--sheet", type=Path, help="Also write stop timings, quantities, paths and metrics")
     live = commands.add_parser("demo", help="Dispatch vans while revealing road reports")
     live.add_argument("case", nargs="?", type=Path, default=ROOT / "cases/edge_closure_detour.json")
     live.add_argument("--interactive", action="store_true", help="Choose the roads when each report arrives")
     live.add_argument("--log", type=Path, help="Save the event timeline and validated route sheet")
+    for command in (single, live):
+        command.add_argument("--no-open", action="store_true", help="Skip opening the browser")
+        command.add_argument("--html", type=Path, help="Save a reusable standalone HTML replay")
     suite = commands.add_parser("benchmark", help="Compare explicit plans on every manifest entry")
     suite.add_argument("--manifest", type=Path, default=ROOT / "manifest.json")
     suite.add_argument("--output-dir", type=Path, default=Path("results"))
@@ -83,13 +89,15 @@ def main():
             return
         case = read_json(args.case)
         if args.command == "demo":
-            replay = demo(case, args.interactive, args.log)
+            replay = demo(case, args.interactive, args.log, open_browser=not args.no_open, html=args.html)
         else:
             result = baseline(case) if args.method == "greedy" else solve(case)
             solution, replay = result
-            write_json(args.output, solution)
+            if args.output:
+                write_json(args.output, solution)
             if args.sheet:
                 write_json(args.sheet, route_sheet(result))
+            visualize(case, solution, replay, args.method, html=args.html, open_browser=not args.no_open)
         print(json.dumps({key: replay[key] for key in ("complete", "unmet_target",
                                                        "distance_km", "makespan_minutes")}, indent=2))
     except (ValueError, KeyError, TypeError, OSError, EOFError) as error:
