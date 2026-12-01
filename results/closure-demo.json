@@ -1,0 +1,194 @@
+{
+  "case_id": "edge_closure_detour",
+  "events": [
+    {
+      "kind": "service",
+      "minute": 0.0,
+      "truck_id": "v0",
+      "node": "A",
+      "station_id": "a",
+      "pickup": 6,
+      "drop": 0,
+      "load": 6
+    },
+    {
+      "kind": "leg",
+      "minute": 0.0,
+      "truck_id": "v0",
+      "node": "A",
+      "station_id": "d",
+      "planned_path": [
+        "A_X",
+        "X_D"
+      ],
+      "load": 6
+    },
+    {
+      "kind": "depart",
+      "minute": 0.0,
+      "truck_id": "v0",
+      "edge_id": "A_X",
+      "load": 6,
+      "arrive_minute": 2.0
+    },
+    {
+      "kind": "service",
+      "minute": 0.0,
+      "truck_id": "v1",
+      "node": "B",
+      "station_id": "b",
+      "pickup": 6,
+      "drop": 0,
+      "load": 6
+    },
+    {
+      "kind": "leg",
+      "minute": 0.0,
+      "truck_id": "v1",
+      "node": "B",
+      "station_id": "d",
+      "planned_path": [
+        "B_D"
+      ],
+      "load": 6
+    },
+    {
+      "kind": "depart",
+      "minute": 0.0,
+      "truck_id": "v1",
+      "edge_id": "B_D",
+      "load": 6,
+      "arrive_minute": 3.0
+    },
+    {
+      "kind": "closure",
+      "minute": 1,
+      "edge_ids": [
+        "X_D",
+        "D_X"
+      ]
+    },
+    {
+      "kind": "replan",
+      "minute": 2.0,
+      "truck_id": "v0",
+      "node": "X",
+      "load": 6,
+      "completed_stops": 1,
+      "old_path": [
+        "X_D"
+      ],
+      "new_path": [
+        "X_C",
+        "C_D"
+      ]
+    },
+    {
+      "kind": "depart",
+      "minute": 2.0,
+      "truck_id": "v0",
+      "edge_id": "X_C",
+      "load": 6,
+      "arrive_minute": 5.0
+    },
+    {
+      "kind": "service",
+      "minute": 3.0,
+      "truck_id": "v1",
+      "node": "D",
+      "station_id": "d",
+      "pickup": 0,
+      "drop": 6,
+      "load": 0
+    },
+    {
+      "kind": "depart",
+      "minute": 5.0,
+      "truck_id": "v0",
+      "edge_id": "C_D",
+      "load": 6,
+      "arrive_minute": 8.0
+    },
+    {
+      "kind": "service",
+      "minute": 8.0,
+      "truck_id": "v0",
+      "node": "D",
+      "station_id": "d",
+      "pickup": 0,
+      "drop": 6,
+      "load": 0
+    }
+  ],
+  "route_sheet": {
+    "complete": true,
+    "unmet_target": 0,
+    "distance_km": 4.9,
+    "makespan_minutes": 8.0,
+    "final_stock": {
+      "a": 0,
+      "b": 0,
+      "d": 150
+    },
+    "routes": [
+      {
+        "truck_id": "v0",
+        "stops": [
+          {
+            "station_id": "a",
+            "pickup": 6,
+            "edge_ids": [],
+            "depart_minute": 0.0,
+            "arrive_minute": 0.0,
+            "travel_minutes": 0.0,
+            "load_after": 6
+          },
+          {
+            "station_id": "d",
+            "drop": 6,
+            "edge_ids": [
+              "A_X",
+              "X_C",
+              "C_D"
+            ],
+            "depart_minute": 0.0,
+            "arrive_minute": 8.0,
+            "travel_minutes": 8.0,
+            "load_after": 0
+          }
+        ],
+        "minutes": 8.0,
+        "distance_km": 3.4000000000000004,
+        "final_load": 0
+      },
+      {
+        "truck_id": "v1",
+        "stops": [
+          {
+            "station_id": "b",
+            "pickup": 6,
+            "edge_ids": [],
+            "depart_minute": 0.0,
+            "arrive_minute": 0.0,
+            "travel_minutes": 0.0,
+            "load_after": 6
+          },
+          {
+            "station_id": "d",
+            "drop": 6,
+            "edge_ids": [
+              "B_D"
+            ],
+            "depart_minute": 0.0,
+            "arrive_minute": 3.0,
+            "travel_minutes": 3.0,
+            "load_after": 0
+          }
+        ],
+        "minutes": 3.0,
+        "distance_km": 1.5,
+        "final_load": 0
+      }
+    ]
+  }
+}

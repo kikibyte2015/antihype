@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>antihype · Shared scooter rebalancing</title>
+<style>
+@page {size: 12in 6.75in; margin: 0}
+* {box-sizing:border-box}
+:root {--ink:#132e36;--teal:#007769;--soft:#dfede6;--paper:#fbfaf4;--line:#c5d5cd;--orange:#ad492a}
+body {margin:0;color:var(--ink);font:24px/1.36 Arial, sans-serif;background:#e4e6df}
+section {width:12in;height:6.75in;background:var(--paper);padding:46px 62px;position:relative;break-after:page}
+section:last-child {break-after:auto}
+h1,h2,h3,p {margin:0}
+h1 {font-size:82px;line-height:1.04;letter-spacing:-4px}
+h2 {font-size:49px;line-height:1.08;letter-spacing:-2px;margin-bottom:32px}
+h3 {font-size:24px;color:var(--teal);margin-bottom:8px}
+p {margin-bottom:16px}
+strong {font-weight:700}
+.cover {background:var(--ink);color:var(--paper);display:flex;flex-direction:column;justify-content:center}
+.cover small {color:#abdcd0;position:absolute;top:50px;left:62px;font-weight:bold}
+.cover p {font-size:29px;margin:26px 0 0;color:#dbe8e2}
+footer {position:absolute;left:62px;right:62px;bottom:25px;border-top:1px solid var(--line);padding-top:9px;font-size:16px;display:flex;justify-content:space-between}
+.grid {display:grid;grid-template-columns:1fr 1fr;gap:46px}
+.intro {font-size:28px;max-width:980px;margin-bottom:26px}
+.row {border-top:1px solid var(--line);padding:15px 0;display:grid;grid-template-columns:260px 1fr;gap:24px}
+.row strong,.accent {color:var(--teal)}
+.row p,.tight {margin:0}
+.example {background:var(--soft);padding:18px 24px;margin-top:18px}
+.big {color:var(--teal);font-size:90px;line-height:1.05;font-weight:bold;letter-spacing:-5px}
+.figure {margin:0}
+svg {width:100%;height:auto;color:var(--ink)}
+table {width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td {padding:8px 12px;border-bottom:1px solid var(--line);text-align:right}
+td:first-child,th:first-child {text-align:left}
+thead {font-size:18px;color:var(--teal)}
+.results th[colspan] {text-align:center}
+.results thead tr:nth-child(2) th {text-align:right}
+.results th,.results td {padding:5px 12px}
+tfoot {font-weight:bold;background:var(--soft)}
+.caption {font-size:18px;color:#405c61;margin-top:15px}
+code {font:20px/1.4 Menlo,monospace}
+a {color:var(--teal)}
+@media screen {section {margin:20px auto;box-shadow:0 2px 14px #0001}}
+@media print {body {-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+
+<section class="cover">
+<small>antihype &nbsp; / &nbsp; Innopolis University</small>
+<h1>Rebalancing shared<br>scooters before rush hour</h1>
+<p>Capacity-constrained allocation, route search and live dispatch</p>
+<footer><span>Introduction to AI · Fall 2026</span><span>Team antihype</span></footer>
+</section>
+
+<section>
+<h2>Which scooters need to move?</h2>
+<p class="intro">For each parking station, subtract next period’s target from the scooters available now. A positive balance can supply a station with a deficit.</p>
+<div class="grid">
+<div><h3>One morning in the control city</h3>
+<table><thead><tr><th>Station</th><th>Now</th><th>Target</th><th>Move</th></tr></thead>
+<tbody><tr><td>A</td><td>6</td><td>0</td><td>Pick up 6</td></tr><tr><td>B</td><td>6</td><td>0</td><td>Pick up 6</td></tr><tr><td>D</td><td>138</td><td>150</td><td>Drop 12</td></tr></tbody></table>
+</div>
+<div><h3>Operating constraints</h3>
+<p>Two empty vans each carry six scooters to D. A single van can carry at most ten at a time.</p>
+<p>The last delivery must finish inside the period. Loading is instantaneous and vans finish at their last stop.</p></div>
+</div>
+<footer><span>Control scenario · edge_closure_detour</span><span>2</span></footer>
+</section>
+
+<section>
+<h2>Construct a feasible plan, then shorten it</h2>
+<div class="row"><strong>Greedy baseline</strong><p>Serve the largest deficit first. Assign a pickup and delivery to the van that can finish that delivery earliest. Break time ties by distance per scooter.</p></div>
+<div class="row"><strong>Distance-first seed</strong><p>Give the next available van the closest reachable pickup or drop it can serve. Reserve that amount and update its load.</p></div>
+<div class="row"><strong>Local search</strong><p>Move an equal pickup/drop pair to another van, or shift one stop within its route. Check the load after every stop and keep shorter feasible routes.</p></div>
+<p class="caption">Search both seeds for up to eight rounds. Replay candidates with closures and select by fleet kilometres, then makespan on distance ties.</p>
+<footer><span>Construction and improvement</span><span>3</span></footer>
+</section>
+
+<section>
+<h2>Traffic can change the best road path</h2>
+<p class="intro">Dijkstra’s algorithm expands the lowest-cost reachable junction. Each directed road carries its length and its travel time for the current period.</p>
+<div class="grid">
+<div><h3>Shortest route by distance</h3><div class="big">2.0 km</div><p>A → X → D</p><p>In the evening, X → D takes ten minutes. The full route takes <strong>12 minutes</strong>.</p></div>
+<div><h3>Fastest route in evening traffic</h3><div class="big">3.4 km</div><p>A → X → C → D</p><p>The detour uses two three-minute roads after X. It finishes in <strong>8 minutes</strong>.</p></div>
+</div>
+<p class="caption">Both paths serve the same six scooters. The solver checks the deadline before comparing feasible candidates.</p>
+<footer><span>Control scenario · edge_traffic_changes_path</span><span>4</span></footer>
+</section>
+
+<section>
+<h2>A closure arrives while the van is moving</h2>
+<div class="grid" style="grid-template-columns:1fr 1.04fr;gap:32px">
+<figure class="figure">
+<svg viewBox="0 0 465 320" role="img" aria-label="Road map of the two delivery routes to D">
+<g fill="none" stroke-linecap="round" stroke-width="8">
+<path d="M56 178 H164 L275 65 L386 178" stroke="#007769"/>
+<path d="M164 178 H386" stroke="#ad492a" stroke-dasharray="14 12"/>
+<path d="M386 284 V178" stroke="#536994"/>
+</g>
+<g fill="#fbfaf4" stroke="#132e36" stroke-width="4">
+<circle cx="56" cy="178" r="13"/><circle cx="164" cy="178" r="13"/><circle cx="275" cy="65" r="13"/><circle cx="386" cy="178" r="13"/><circle cx="386" cy="284" r="13"/></g>
+<g font-size="24" font-weight="700" fill="#132e36"><text x="43" y="221">A</text><text x="151" y="221">X</text><text x="265" y="39">C</text><text x="407" y="185">D</text><text x="408" y="291">B</text></g>
+<text x="209" y="212" fill="#993b20" font-size="18">Closed at 1 min</text>
+</svg>
+</figure>
+<div><p><strong>0 min</strong> · Two vans each collect six scooters. The first plans A → X → D.</p>
+<p><strong>1 min</strong> · Both directions between X and D close. The first van is already on A → X.</p>
+<p><strong>2 min</strong> · At X, it keeps its six scooters and replans via C. The second van reaches D at minute 3.</p>
+<p><strong>8 min</strong> · Both deliveries are complete. Fleet distance totals <strong>4.9 km</strong>.</p></div>
+</div>
+<div class="example"><code>python3 -m rebalance demo --interactive</code></div>
+<footer><span>Live demo · choose the closed roads when the report arrives</span><span>5</span></footer>
+</section>
+
+<section>
+<h2>Fleet distance fell by 62.25%</h2>
+<p>Both methods completed all 1,000 scenarios on time. Values below are means per scenario. Makespan is the last van’s finish time.</p>
+<table class="results"><thead><tr><th rowspan="2">Group</th><th rowspan="2">Cases</th><th colspan="2">Greedy + fastest paths</th><th colspan="2">Optimized</th></tr><tr><th>km</th><th>min</th><th>km</th><th>min</th></tr></thead>
+<tbody><tr><td>Easy</td><td>331</td><td>18.39</td><td>24.99</td><td>9.71</td><td>17.26</td></tr>
+<tr><td>Medium</td><td>330</td><td>71.80</td><td>61.83</td><td>30.89</td><td>34.49</td></tr>
+<tr><td>Hard</td><td>330</td><td>216.46</td><td>112.10</td><td>75.12</td><td>55.33</td></tr>
+<tr><td>Controls</td><td>9</td><td>2.96</td><td>5.33</td><td>2.80</td><td>5.78</td></tr></tbody>
+<tfoot><tr><td>All</td><td>1,000</td><td>101.24</td><td>65.71</td><td>38.22</td><td>35.41</td></tr></tfoot></table>
+<p class="caption">Explicit paths on benchmarks-v2. Every station reached its target and every van finished empty.</p>
+<footer><span>Source · results/metrics.csv</span><span>6</span></footer>
+</section>
+
+<section>
+<h2>Strengths and limitations</h2>
+<div class="grid">
+<div><h3>Strengths</h3><p>Every delivery can be traced to a van, a station, a quantity and a list of roads. The evaluator checks the route independently.</p>
+<p>A road report changes the remaining path at the next junction. Completed pickups and cargo stay with the van.</p></div>
+<div><h3>Limitations</h3><p>Eight rounds of local moves explore only part of the allocation space. The resulting distance has no global optimality guarantee.</p>
+<p>Optimizing distance increased makespan in 52 cases. A closure that cuts off a station can defeat the current dispatch plan.</p></div></div>
+<div class="example"><strong>Observed trade-off</strong> &nbsp; On easy_daytime_s11, distance fell from 18.30 to 11.19 km while completion time rose from 22.96 to 23.46 min.</div>
+<footer><span>Evaluation on the published weekday scenarios</span><span>7</span></footer>
+</section>
+
+<section>
+<h2>Future work</h2>
+<div class="row"><strong>Measure the optimality gap</strong><p>Use an exact search on small cities and compare it with the best local-search plan. Report the extra kilometres per instance.</p></div>
+<div class="row"><strong>Reassign work after an incident</strong><p>When one van loses access to a station, search for another van that can still serve it. Preserve cargo and completed stops.</p></div>
+<div class="row"><strong>Model handling time</strong><p>Add measured loading and unloading times. Re-run the deadline checks to see which plans still finish before the next period.</p></div>
+<footer><span>Extensions to test</span><span>8</span></footer>
+</section>
+
+<section>
+<h2>Team responsibilities</h2>
+<div class="row"><strong>Kristina Butkina</strong><p>Allocation and local search. Check station balances and explain why each move respects capacity.</p></div>
+<div class="row"><strong>Artem Rudov</strong><p>Road routing. Verify Dijkstra’s paths and demonstrate how evening traffic changes the fastest route.</p></div>
+<div class="row"><strong>Polina Systerova</strong><p>Benchmarks and validation. Reproduce the results and check completeness, distance and makespan.</p></div>
+<div class="row"><strong>Ramina Ianturina</strong><p>Dispatch and live demo. Exercise road closures and show how the van preserves its position and cargo.</p></div>
+<footer><span>Team antihype · assigned responsibilities</span><span>9</span></footer>
+</section>
+
+<section>
+<h2>Shared components and source</h2>
+<div class="row"><strong>Course benchmark</strong><p>The supplied benchmarks-v2 package provides the scenarios, manifest, reference cases, greedy allocation and independent evaluator.</p></div>
+<div class="row"><strong>Project implementation</strong><p>The distance-first allocation, local search, explicit router, interactive dispatcher and route sheets are in the rebalance package.</p></div>
+<div class="row"><strong>Other teams’ extensions</strong><p>No additional team features were integrated beyond the supplied benchmark package.</p></div>
+<div class="example"><a href="https://github.com/kikibyte2015/antihype">github.com/kikibyte2015/antihype</a></div>
+<footer><span>Source code and reproduction commands</span><span>10</span></footer>
+</section>
+</html>
