@@ -80,6 +80,10 @@ with gzip.open("results/routes.jsonl.gz", "rt") as records:
 PY
 ```
 
+## External benchmarks
+
+The optimized planner completed all 51 adapted Sabancı, HKU and CitiBike cases. Greedy completed 49. On those 49 matched cases, total distance fell by 50.71%. Two city road extracts supplied a further 24 live closure tests. The [external benchmark report](experiments/README.md) documents the source data, selection rules, modeled units, missed deadlines and reproduction commands.
+
 ## Defense
 
 Open the [defense PDF](presentation/antihype.pdf) or its [editable HTML source](presentation/defense.html). Print the HTML to PDF in landscape with background graphics enabled to export an updated deck. The closure walkthrough on slide 5 corresponds to the interactive command above.

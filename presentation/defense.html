@@ -159,4 +159,15 @@ a {color:var(--teal)}
 <div class="example"><a href="https://github.com/kikibyte2015/antihype">github.com/kikibyte2015/antihype</a></div>
 <footer><span>Source code and reproduction commands</span><span>10</span></footer>
 </section>
+<section>
+<h2 style="margin-bottom:20px">External tests across three datasets</h2>
+<p>The optimized planner finished 51 of 51 adapted cases. Greedy finished 49. Means below cover the cases both methods completed.</p>
+<table class="results"><thead><tr><th rowspan="2">Source</th><th rowspan="2">Paired / tried</th><th colspan="2">Greedy</th><th colspan="2">Optimized</th></tr><tr><th>km</th><th>min</th><th>km</th><th>min</th></tr></thead>
+<tbody><tr><td>Sabancı scooters</td><td>19 / 20</td><td>188.02</td><td>106.76</td><td>84.75</td><td>67.06</td></tr>
+<tr><td>HKU e-bikes</td><td>9 / 10</td><td>55.05</td><td>66.89</td><td>25.58</td><td>42.78</td></tr>
+<tr><td>CitiBike weekdays</td><td>21 / 21</td><td>81.81</td><td>88.19</td><td>48.15</td><td>69.19</td></tr></tbody></table>
+<p class="caption">The adaptations use 24 km/h to supply missing times or distances. Greedy missed the deadline on Sabancı 22 and HKU’s 50-node, two-van case.</p>
+<div class="example"><strong>Road closures</strong> &nbsp; All 24 detours matched the shortest available path from the next junction in New York and Karlsruhe.</div>
+<footer><span>Appendix · Source data and assumptions in experiments/README.md</span><span>11</span></footer>
+</section>
 </html>
