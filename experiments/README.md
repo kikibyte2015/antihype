@@ -60,3 +60,5 @@ curl -fL 'https://i11www.iti.kit.edu/extra/free_roadgraphs/osm-bawu.zip' -o "$da
 python3 -m experiments.external "$data_dir" /tmp/antihype-external-results
 python3 -m experiments.roads "$data_dir" /tmp/antihype-external-results/road-checks.csv
 ```
+
+The [ant-colony experiment](ANT_COLONY.md) compares stochastic allocation with the current optimized planner on these 51 cases and the course suite.
