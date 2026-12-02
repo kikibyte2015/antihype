@@ -28,8 +28,11 @@ def visualize(case, solution, replay, method, *, html=None, open_browser=True, e
         metrics["reroute_count"] = len(replans)
     payload = dict(case=case, solution=solution, method=method, states=states, metrics=metrics)
     data = json.dumps(payload, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
-    page = TEMPLATE.read_text(encoding="utf-8").replace(DATA_SLOT + "</script>",
-                                                      DATA_SLOT + data + "</script>", 1)
+    template = TEMPLATE.read_text(encoding="utf-8")
+    slot = DATA_SLOT + "</script>"
+    if template.count(slot) != 1:
+        raise ValueError("The visualizer template needs exactly one empty run-data script.")
+    page = template.replace(slot, DATA_SLOT + data + "</script>", 1)
     if html is None:
         with tempfile.NamedTemporaryFile(mode="w", prefix="antihype-", suffix=".html",
                                          encoding="utf-8", delete=False) as stream:

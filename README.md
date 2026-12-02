@@ -28,7 +28,7 @@ Run any benchmark-v2 case from the repository root. Your default browser opens a
 python3 -m rebalance solve docs/benchmarks_v2/cases/easy_daytime_s11.json
 ```
 
-The page includes per-van route sheets, pickups, drops and closure times. Use **Pause**, **Reset** or the speed selector during playback. Cases without map coordinates use a schematic grid. The `demo` command opens a replay after dispatch finishes, including the closures chosen during an interactive run.
+The page includes per-van route sheets, pickups, drops and closure times. Use **Pause**, **Reset** or the speed selector during playback. Cases without map coordinates use a schematic grid. The `demo` command opens a replay after dispatch finishes, including the closures chosen during an interactive run. When loading a case and solution by hand, use **Reroute log (optional)** to import the JSON saved by `demo --log` and show where each van replanned.
 
 Add `--html route.html` to keep the page at a chosen location. By default the CLI prints a temporary HTML path. Add `--no-open` to run headlessly, or combine both flags to export a replay without opening it. Batch benchmarks run without opening browser tabs.
 

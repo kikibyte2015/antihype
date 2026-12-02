@@ -172,6 +172,7 @@
     <button id="btn-reset" class="secondary">↺ Reset</button>
     <div class="badge">Case: <b id="lbl-case">demo</b></div>
     <div class="badge">Solution: <b id="lbl-solution">—</b></div>
+    <div class="badge">Reroute log: <b id="lbl-reroutes">—</b></div>
     <div class="badge">Period: <span class="pill" id="lbl-period">morning</span></div>
     <div class="badge">Deadline: <b id="lbl-deadline">180</b> min</div>
     <div class="badge">Time: <b id="lbl-time">0.0</b> min</div>
@@ -211,6 +212,9 @@
     <div class="file-row">
       <label class="file-btn">📂 Case JSON<input type="file" id="in-case" accept=".json"></label>
       <label class="file-btn">🚚 Solution JSON<input type="file" id="in-sol" accept=".json"></label>
+    </div>
+    <div class="file-row">
+      <label class="file-btn">⟳ Reroute log (optional)<input type="file" id="in-reroutes" accept=".json"></label>
     </div>
     <div id="err-box" class="error-banner" style="margin-top:10px;"></div>
   </div>
@@ -297,7 +301,7 @@
    CLI exports use the verified Python replay. A standalone case can use the JS greedy preview.
    ========================================================================= */
 
-/* ------------------------------ standalone preview ------------------------------ */
+/* ------------------------------ AGENT ------------------------------ */
 function solveCase(caseData) { return greedyV2(caseData); }
 
 /* ------------------------------ helpers ------------------------------ */
@@ -544,10 +548,11 @@ function makeDemo() {
 }
 
 /* ------------------------------ state ------------------------------ */
-let recordedRun = null;
 let caseData = null;
 let solutionData = null;
 let solutionName = "—";
+let recordedRun = null;
+let rerouteLog = null;
 let simResult = { ok: false, error: "not built", states: {} };
 let effectiveEvents = [];
 let manualClosures = [];
@@ -603,10 +608,17 @@ function rebuild() {
         simResult = { ok: false, error: "no solution loaded", states: {}, stations: {} };
       } else {
         effectiveEvents = buildEvents();
-        if (recordedRun) {
-          simResult = { ok: true, metrics: recordedRun.metrics, states: recordedRun.states, stations: idx(caseData.stations) };
-        } else {
-          simResult = evaluateV2(caseData, solutionData, effectiveEvents);
+        simResult = recordedRun
+          ? { ok: true, states: recordedRun.states, metrics: recordedRun.metrics, stations: idx(caseData.stations) }
+          : evaluateV2(caseData, solutionData, effectiveEvents);
+        if (simResult.ok && !recordedRun && (solutionData.routes || []).some(route =>
+          (route.stops || []).some(stop => Array.isArray(stop.edge_ids)))) {
+          simResult.metrics.reroute_count = null;
+        }
+        if (simResult.ok && rerouteLog) {
+          const states = Object.fromEntries(Object.entries(simResult.states).map(([id, state]) =>
+            [id, { ...state, reroutes: rerouteLog.entries.filter(entry => entry.truck_id === id) }]));
+          simResult = { ...simResult, states, metrics: { ...simResult.metrics, reroute_count: rerouteLog.entries.length } };
         }
       }
       buildTimelines();
@@ -616,8 +628,24 @@ function rebuild() {
   }
   updateUI(); draw();
 }
+function readReroutes(data) {
+  if (!simResult.ok) throw new Error("Load a case and a valid solution first.");
+  if (data.case_id != null && data.case_id !== caseData.id) throw new Error("The log belongs to another case.");
+  const entries = Array.isArray(data.events) ? data.events.filter(e => e.kind === "replan") : (data.reroutes ?? data);
+  if (!Array.isArray(entries)) throw new Error("Expected demo events or an array of reroutes.");
+  return entries.map(event => {
+    const {truck_id} = event;
+    const node_id = event.node_id ?? event.node;
+    const at_minute = event.at_minute ?? event.minute;
+    const van = Object.hasOwn(simResult.states, truck_id) && simResult.states[truck_id];
+    if (!van || !NODES[node_id] || !Number.isFinite(at_minute) || at_minute < 0 || at_minute > van.minutes) {
+      throw new Error("Reroute has an unknown van, node, or time outside its route.");
+    }
+    return {truck_id, node_id, at_minute};
+  });
+}
 function initSim(resetManual) {
-  if (resetManual) manualClosures = [];
+  if (resetManual) { manualClosures = []; rerouteLog = null; }
   simTime = 0; isRunning = false; lastTs = null; prevSimTime = -0.001; activeActions = [];
   document.getElementById("btn-play").textContent = "▶ Start";
   document.getElementById("lbl-case").textContent = caseData ? (caseData.id || "custom") : "—";
@@ -895,6 +923,8 @@ function draw() {
 /* ------------------------------ UI ------------------------------ */
 function fmt(v, d) { return Number(v).toFixed(d); }
 function updateUI() {
+  document.getElementById("lbl-reroutes").textContent = rerouteLog?.name ??
+    (recordedRun?.metrics.reroute_count != null ? "Dispatch log" : "—");
   document.getElementById("lbl-time").textContent = fmt(simTime, 1);
   const m = simResult.ok ? simResult.metrics : null;
 
@@ -906,8 +936,9 @@ function updateUI() {
     document.getElementById("m-dist").textContent = fmt(m.distance_km, 2) + " km";
     document.getElementById("m-unmet").textContent = m.unmet_target;
     document.getElementById("m-unmet-sub").textContent = "coverage " + fmt(m.target_coverage * 100, 0) + "%";
-    document.getElementById("m-reroutes").textContent = m.reroute_count ?? "—";
-    document.getElementById("m-reroutes-sub").textContent = m.reroute_count == null ? "Log available in demo mode" : "due to closures";
+    const count = m.reroute_count;
+    document.getElementById("m-reroutes").textContent = count ?? "—";
+    document.getElementById("m-reroutes-sub").textContent = count == null ? "Load a reroute log" : "due to closures";
     showError(null);
   } else {
     ["m-complete", "m-makespan", "m-dist", "m-unmet", "m-reroutes"].forEach(id => { document.getElementById(id).textContent = "—"; });
@@ -1026,7 +1057,7 @@ canvas.addEventListener("wheel", (e) => {
 }, { passive: false });
 canvas.addEventListener("click", (e) => {
   if (drag.moved) { drag.moved = false; return; }
-  if (recordedRun) return; // A saved run replays the closures used by the solver.
+  if (recordedRun) return;
   const rect = canvas.getBoundingClientRect();
   const mx = e.clientX - rect.left, my = e.clientY - rect.top;
   const toPx = getTransform().toPx;
@@ -1038,6 +1069,7 @@ canvas.addEventListener("click", (e) => {
     if (d < bestD) { bestD = d; best = pair; }
   });
   if (!best) return;
+  rerouteLog = null;
   const already = best.ids.every(id => manualClosures.includes(id));
   if (already) manualClosures = manualClosures.filter(id => best.ids.indexOf(id) < 0);
   else best.ids.forEach(id => { if (manualClosures.indexOf(id) < 0) manualClosures.push(id); });
@@ -1088,7 +1120,35 @@ document.getElementById("in-case").onchange = (e) => {
 document.getElementById("in-sol").onchange = (e) => {
   const file = e.target.files.item(0); if (!file) return;
   const reader = new FileReader();
-  reader.onload = (ev) => { try { const parsed = JSON.parse(ev.target.result); recordedRun = null; solutionData = parsed.routes ? parsed : { routes: parsed }; solutionName = file.name; initSim(false); } catch (err) { showError("Failed to read solution JSON: " + err.message); } };
+  reader.onload = (ev) => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      const routes = parsed.routes ?? parsed;
+      if (!Array.isArray(routes) || routes.some(r => !r || !Array.isArray(r.stops))) {
+        throw new Error("Expected routes with stop lists.");
+      }
+      recordedRun = null;
+      rerouteLog = null;
+      solutionData = {routes};
+      solutionName = file.name;
+      initSim(false);
+    } catch (err) { showError("Failed to read solution JSON: " + err.message); }
+  };
+  reader.readAsText(file); e.target.value = "";
+};
+document.getElementById("in-reroutes").onchange = (e) => {
+  const file = e.target.files.item(0); if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const entries = readReroutes(JSON.parse(ev.target.result));
+      rerouteLog = {name: file.name, entries};
+      rebuild();
+    } catch (err) {
+      if (isRunning) document.getElementById("btn-play").click();
+      showError("Failed to read reroute log: " + err.message);
+    }
+  };
   reader.readAsText(file); e.target.value = "";
 };
 document.addEventListener("keydown", (e) => {

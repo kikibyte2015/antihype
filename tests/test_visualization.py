@@ -38,6 +38,16 @@ class ViewerTests(unittest.TestCase):
                 self.assertEqual([tv["edge_id"] for tv in traversals],
                                  [e for stop in route["stops"] for e in stop["edge_ids"]])
 
+    def test_missing_data_slot_preserves_existing_export(self):
+        with TemporaryDirectory() as folder:
+            template = Path(folder) / "template.html"
+            template.write_text("<html></html>")
+            html = Path(folder) / "saved.html"
+            html.write_text("previous replay")
+            with patch("rebalance.visualization.TEMPLATE", template), self.assertRaises(SystemExit):
+                run_cli("demo", "--no-open", "--html", html)
+            self.assertEqual(html.read_text(), "previous replay")
+
     @patch("webbrowser.open_new_tab")
     def test_headless_interactive_replay_uses_actual_closures(self, launch):
         with TemporaryDirectory() as folder:
