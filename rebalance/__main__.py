@@ -7,6 +7,7 @@ from pathlib import Path
 from docs.benchmarks_v2.benchmark import ROOT, read_json, validate_case, write_json
 
 from .dispatch import simulate
+from .hybrid import hybrid
 from .planner import baseline, greedy_plan, solve, verify
 from .report import route_sheet, run_suite
 from .routing import Router
@@ -69,7 +70,7 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     single = commands.add_parser("solve", help="Solve a case and open its animated routes")
     single.add_argument("case", type=Path)
-    single.add_argument("--method", choices=("greedy", "optimized"), default="optimized")
+    single.add_argument("--method", choices=("greedy", "optimized", "hybrid"), default="optimized")
     single.add_argument("--output", type=Path, help="Also write an evaluator-ready solution JSON")
     single.add_argument("--sheet", type=Path, help="Also write stop timings, quantities, paths and metrics")
     live = commands.add_parser("demo", help="Dispatch vans while revealing road reports")
@@ -91,7 +92,8 @@ def main():
         if args.command == "demo":
             replay = demo(case, args.interactive, args.log, open_browser=not args.no_open, html=args.html)
         else:
-            result = baseline(case) if args.method == "greedy" else solve(case)
+            methods = {"greedy": baseline, "optimized": solve, "hybrid": hybrid}
+            result = methods[args.method](case)
             solution, replay = result
             if args.output:
                 write_json(args.output, solution)

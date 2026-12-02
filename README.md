@@ -43,6 +43,14 @@ python3 docs/benchmarks_v2/benchmark.py evaluate \
 
 Use `--method greedy` on the solve command for the baseline. The solution JSON follows the evaluator’s submission schema. Every van has a route, including idle vans, and every stop has an `edge_ids` list (empty when already at the station). The sheet adds departure, arrival, leg duration, pickup/drop quantity, load after service, fleet totals and final station stocks.
 
+To look for a shorter plan subject to the optimized solver's finish time, use the optional hybrid method. Its ACO candidates go through the same independent evaluator. The default method is `optimized`.
+
+```sh
+python3 -m rebalance solve docs/benchmarks_v2/cases/easy_daytime_s11.json --method hybrid
+```
+
+See the [comparison of speed, peak memory and route quality](experiments/PLANNER_COMPARISON.md) for the incremental solver, hybrid and OR-Tools GLS.
+
 ## How the planner works
 
 1. **Model the city.** A road is directed and has a length in km and a travel time for each period. Stations specify current and target stock. Vans begin empty, may carry up to ten scooters, and can finish at their last delivery. Transfers are instantaneous, traffic weights stay fixed within a period, and road closures persist.

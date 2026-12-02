@@ -4,7 +4,11 @@ from docs.benchmarks_v2 import benchmark
 
 from .dispatch import simulate
 from .routing import Router
-from .search import improve, nearby_plan
+from .search import earliest_delivery_plan, improve, nearby_plan
+
+
+class NoFeasiblePlan(ValueError):
+    """All candidates failed dispatch or verification."""
 
 
 def greedy_plan(case):
@@ -37,7 +41,9 @@ def baseline(case):
 
 def solve(case, greedy_result=None):
     """Replay candidates on the supplied scenario and keep the shortest valid one."""
-    greedy = greedy_plan(case)
+    benchmark.validate_case(case)
+    fastest = Router(case)
+    greedy = earliest_delivery_plan(case, fastest)
     distance = Router(case, "km")
     best = greedy_result
     errors = []
@@ -57,7 +63,8 @@ def solve(case, greedy_result=None):
         return round(replay["distance_km"], 9), round(replay["makespan_minutes"], 9)
 
     if best is None:
-        consider(greedy, Router(case))
+        consider(greedy, fastest)
+    del fastest  # Release fastest-path trees before the distance search fills its own cache.
     seeds = [greedy]
     try:
         seeds.append(nearby_plan(case, distance))
@@ -69,5 +76,5 @@ def solve(case, greedy_result=None):
         if improved != seed:
             consider(improved, distance)
     if best is None:
-        raise ValueError("No complete on-time candidate: " + "; ".join(dict.fromkeys(errors)))
+        raise NoFeasiblePlan("No complete on-time candidate: " + "; ".join(dict.fromkeys(errors)))
     return best
