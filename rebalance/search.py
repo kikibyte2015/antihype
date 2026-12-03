@@ -88,6 +88,7 @@ class _Route:
 
     def __init__(self, stops, start, capacity, deadline, nodes, costs):
         self.stops = stops
+        self.shifts_exhausted = False
         self.capacity = capacity
         self.deadline = deadline
         self.costs = costs
@@ -185,6 +186,9 @@ def improve(case, router, plan, rounds=8):
     for _ in range(rounds):
         changed = relocate_transfer()
         for tid, route in routes.items():
+            # Accepted moves replace the affected profiles, invalidating this result.
+            if route.shifts_exhausted:
+                continue
             for i in range(len(route.stops)):
                 j = route.best_shift(i)
                 if j != i:
@@ -193,6 +197,8 @@ def improve(case, router, plan, rounds=8):
                     routes[tid] = profile(tid, stops)
                     changed = True
                     break
+            else:
+                route.shifts_exhausted = True
         if not changed:
             break
     return {tid: route.stops for tid, route in routes.items()}

@@ -53,3 +53,24 @@ python3 -m unittest discover -s docs/benchmarks_v2
 ```
 
 The [per-case CSV](../results/planner-comparison.csv) contains quality, CPU, elapsed time, peak RSS, explicit-plan digests, and failures. Aggregates use each case once per configuration.
+
+## Additional caching in optimized solve
+
+A paired run against revision `26f741e` measured the two changes together. For each routing objective, Dijkstra now reuses a node's open outgoing roads and their ordered weights across searches from different sources. The prepared lists belong to one router and one closure snapshot. Local search also remembers when a van's current stop order has no improving single-stop move. Moving stops rebuilds the affected van profiles and allows that search to run again.
+
+| Suite | Verified pairs | Mean CPU before → after (ms) | CPU reduction | P95 CPU before → after (ms) | P95 peak RSS before → after (MiB) | Mean fleet km, both | Mean finish min, both |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Course | 1,000 | 11.14 → 9.28 | 16.7% | 29.19 → 23.82 | 18.55 → 18.55 | 38.22 | 35.41 |
+| External | 51 | 37.62 → 28.14 | 25.2% | 237.64 → 160.62 | 25.86 → 26.41 | 64.68 | 66.74 |
+
+All 1,051 explicit solution hashes matched before and after, including the saved optimized plans from the four-planner experiment. On easy, medium and hard course cases, mean CPU fell by 5.4%, 11.5% and 18.2%, respectively. The nine small edge cases took 0.254 ms before and 0.256 ms after on average. All 24 road-network detour checks also reproduced their saved outputs.
+
+Each version and case ran in a fresh macOS process on an Apple M5 with Python 3.9.6. Each reported CPU and elapsed time is the median of three complete calls with fresh planner caches. Four cases ran concurrently, version order alternated by case, and the Python hash seed was fixed at 11. Peak RSS includes the interpreter. Both columns come from this run. [Paired per-case measurements](../results/cache-comparison.csv)
+
+Run from the updated checkout, using the three [external source archives](README.md#reproduce).
+
+```sh
+before_dir=$(mktemp -d)
+git archive 26f741e rebalance docs/benchmarks_v2/benchmark.py | tar -x -C "$before_dir"
+PYTHONHASHSEED=11 python3 -m experiments.compare_cache "$before_dir" /tmp/cache-comparison.csv --external-data /tmp/antihype-external --workers 4
+```

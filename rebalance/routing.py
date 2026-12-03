@@ -27,27 +27,37 @@ class Router:
             self.roads[road.id] = road
             self.outgoing[road.source].append(road)
         self.trees = {}
+        # Only the most recent closure snapshot needs prepared adjacency lists.
+        self._adjacency = (frozenset(), {})
+
+    def _open_arcs(self, node, closed):
+        if self.objective == "minutes":
+            return [(e.target, e.minutes, e.km, e) for e in self.outgoing[node] if e.id not in closed]
+        return [(e.target, e.km, e.minutes, e) for e in self.outgoing[node] if e.id not in closed]
 
     def _tree(self, source, closed):
         key = (source, closed)
         if key in self.trees:
             return self.trees[key]
+        cached_closed, adjacency = self._adjacency
+        if closed != cached_closed:
+            adjacency = {}
+            self._adjacency = (closed, adjacency)
         costs, parent = {source: (0.0, 0.0)}, {}
         queue = [(0.0, 0.0, source)]
         while queue:
             first, second, node = heappop(queue)
             if costs[node] != (first, second):
                 continue
-            for edge in self.outgoing[node]:
-                if edge.id in closed:
-                    continue
-                weights = ((edge.minutes, edge.km) if self.objective == "minutes"
-                           else (edge.km, edge.minutes))
-                cost = (first + weights[0], second + weights[1])
-                if cost < costs.get(edge.target, (inf, inf)):
-                    costs[edge.target] = cost
-                    parent[edge.target] = edge
-                    heappush(queue, (*cost, edge.target))
+            arcs = adjacency.get(node)
+            if arcs is None:
+                arcs = adjacency[node] = self._open_arcs(node, closed)
+            for target, primary, secondary, edge in arcs:
+                cost = (first + primary, second + secondary)
+                if cost < costs.get(target, (inf, inf)):
+                    costs[target] = cost
+                    parent[target] = edge
+                    heappush(queue, (*cost, target))
         self.trees[key] = (costs, parent)
         return costs, parent
 

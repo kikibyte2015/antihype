@@ -50,6 +50,18 @@ class DispatchTests(unittest.TestCase):
         self.assertEqual(Router(city).path("A", "D"), ["A_X", "X_C", "C_D"])
         self.assertEqual(Router(city, "km").path("A", "D"), ["A_X", "X_D"])
 
+    def test_cached_roads_follow_each_closure_snapshot(self):
+        router = Router(case("edge_traffic_changes_path"), "km")
+        detour = frozenset({"X_D"})
+        isolated = detour | {"X_C"}
+        self.assertEqual(router.path("A", "D"), ["A_X", "X_D"])
+        self.assertEqual(router.path("A", "D", detour), ["A_X", "X_C", "C_D"])
+        with self.assertRaisesRegex(ValueError, "No open path"):
+            router.path("X", "D", isolated)
+        # Revisit a cached source tree, then request a new tree on reopened roads.
+        self.assertEqual(router.path("A", "D", detour), ["A_X", "X_C", "C_D"])
+        self.assertEqual(router.path("X", "D"), ["X_D"])
+
     def test_multiple_closures_at_same_minute(self):
         city = case("edge_closure_detour")
         city["events"].append({"at_minute": 1, "edge_ids": ["X_C"]})
